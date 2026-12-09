@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot thông minh – Thử thách Nếu thì | Lớp 5</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div id="netBanner" class="net-banner hidden">⚠️ Mất kết nối Wi-Fi… Đang tự động kết nối lại…</div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">TIN HỌC &amp; AI • LỚP 5</div>
+    <h1>🤖 ROBOT THÔNG MINH</h1>
+    <p>Thử thách “Nếu … thì …”</p>
+  </header>
+
+  <!-- MÀN HÌNH CHỌN CHẾ ĐỘ -->
+  <div id="modeSelect" class="panel" style="margin-top:18px">
+    <div class="row between" style="margin-bottom:14px">
+      <h2 class="section-title" style="margin:0">Bắt đầu hoạt động</h2>
+      <div id="authUserBar" class="row hidden">
+        <span class="status"><span class="dot"></span> <span id="loggedInName"></span></span>
+        <button class="soft" id="openHistoryBtn" style="padding:8px 12px;font-size:13px">🗄️ Lịch sử dạy</button>
+        <button class="danger" id="logoutBtn" style="padding:8px 12px;font-size:13px">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <div class="student-card">
+        <div class="robot">👩‍🏫</div>
+        <h3>Khu vực Giáo viên</h3>
+
+        <div id="teacherAuthBox">
+          <div class="tabs" style="margin:10px 0">
+            <button class="tab active" id="tabLogin">Đăng nhập</button>
+            <button class="tab" id="tabRegister">Đăng ký tài khoản GV</button>
+          </div>
+          <div id="loginForm">
+            <div class="field"><input id="loginUser" placeholder="Tên đăng nhập"></div>
+            <div class="field"><input id="loginPass" type="password" placeholder="Mật khẩu"></div>
+            <button class="primary" id="loginSubmit" style="width:100%">Đăng nhập</button>
+          </div>
+          <div id="registerForm" class="hidden">
+            <div class="field"><input id="regName" placeholder="Họ và tên giáo viên (VD: Thầy Tín)"></div>
+            <div class="field"><input id="regUser" placeholder="Tên đăng nhập (viết liền không dấu)"></div>
+            <div class="field"><input id="regPass" type="password" placeholder="Mật khẩu (từ 6 ký tự)"></div>
+            <div class="field"><input id="regInvite" placeholder="Mã mời giáo viên của trường"></div>
+            <button class="green" id="registerSubmit" style="width:100%">Tạo tài khoản</button>
+          </div>
+          <p id="authMsg" class="muted small" style="color:var(--red)"></p>
+        </div>
+
+        <div id="teacherActionBox" class="hidden">
+          <p class="muted small">Tạo phòng dạy mới hoặc mở lại phòng cũ.</p>
+          <div class="field"><input id="classNameInput" placeholder="Tên lớp (VD: Lớp 5A)" value="Lớp 5A"></div>
+          <button class="primary" id="teacherStart" style="width:100%">Tạo phòng dạy mới</button>
+          <div class="row" style="margin-top:10px">
+            <input id="resumeCodeInput" placeholder="Mã phòng cũ (ROBOT-...)" style="flex:1;padding:10px">
+            <button class="soft" id="resumeRoomBtn" style="padding:10px 12px">Mở lại</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="student-card" style="display:flex;flex-direction:column;justify-content:space-between">
+        <div>
+          <div class="robot">🧑‍🎓</div>
+          <h3>Học sinh</h3>
+          <p class="muted">Quét mã QR hoặc nhập mã của thầy/cô để vào chơi cùng đội!</p>
+        </div>
+        <button class="green" id="studentStart" style="width:100%;font-size:18px;padding:16px">🚀 VÀO PHÒNG CHƠI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIAO DIỆN GIÁO VIÊN -->
+  <section id="teacherView" class="hidden">
+    <div class="row between" style="margin:18px 0">
+      <div>
+        <span class="status"><span class="dot"></span> ĐANG LƯU CSDL • <span id="teacherClassBadge">Lớp 5A</span></span>
+        <h2 style="margin:8px 0 0">Bảng điều khiển lớp học</h2>
+      </div>
+      <button class="soft" id="backHome">← Đóng bảng điều khiển</button>
+    </div>
+
+    <div class="grid two">
+      <div class="panel">
+        <h3 class="section-title">Mã phòng &amp; QR cho học sinh</h3>
+        <div class="qr-wrap">
+          <div id="qrBox"></div>
+          <div style="flex:1;min-width:190px">
+            <div id="roomCode" class="roomcode">Đang tạo…</div>
+            <div class="row" style="margin-top:10px">
+              <button class="primary" id="copyCode" style="flex:1">Chép mã</button>
+              <button class="soft" id="copyLink" style="flex:1">🔗 Chép link</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="section-title">Sĩ số và chia nhóm</h3>
+        <div class="row">
+          <div><div class="score" id="studentCount">0/35</div><div class="muted small">Học sinh</div></div>
+          <div style="margin-left:auto"><div class="score" id="groupCountDisplay">6</div><div class="muted small">Nhóm</div></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <input id="maxStudentsInput" type="number" min="1" max="500" value="35" style="max-width:100px" title="Sĩ số tối đa">
+          <button class="soft" id="applyMaxStudents">Đổi sĩ số</button>
+          <input id="groupCountInput" type="number" min="1" max="20" value="6" style="max-width:85px" title="Số nhóm">
+          <button class="soft" id="applyGroupCount">Đổi nhóm</button>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="green" id="shuffleGroups">🎲 Chia nhóm tự động</button>
+          <button class="soft" id="clearGroups">↩ Đưa về chờ</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="groupsTab">👥 Danh sách nhóm</button>
+      <button class="tab" data-tab="activityTab">🎯 Điều khiển bài tập</button>
+      <button class="tab" data-tab="scoresTab">🏆 Bảng điểm</button>
+    </div>
+
+    <div id="groupsTab" class="panel">
+      <div class="row between">
+        <h3 class="section-title">🧩 Giáo viên sắp xếp nhóm</h3>
+        <button class="soft" id="exportCsv">Tải CSV</button>
+      </div>
+      <div class="manual-tools"><span class="muted small" id="manualSummary">Chưa có học sinh.</span></div>
+      <h4 style="margin:12px 0 8px">Học sinh chưa xếp nhóm</h4>
+      <div id="unassignedDrop" class="dropzone"></div>
+      <h4 style="margin:16px 0 8px">Các nhóm học tập</h4>
+      <div id="manualGroupGrid" class="grid six"></div>
+    </div>
+
+    <div id="activityTab" class="panel hidden">
+      <div class="row between" style="margin-bottom:14px">
+        <div>
+          <h3 class="section-title" style="margin:0">Điều khiển thẻ tình huống</h3>
+          <p class="muted small" style="margin:4px 0 0">Điểm chỉ cộng &amp; hiện khi giáo viên bấm <b>Công bố đáp án</b>.</p>
+        </div>
+        <div class="row">
+          <span class="status wait" id="submitProgress">Đã nộp: 0/0</span>
+          <button class="green" id="toggleAddCardBtn">➕ Thêm câu hỏi</button>
+          <div class="status" id="activeCardStatus">Thẻ C1</div>
+        </div>
+      </div>
+
+      <div id="addCardForm" class="add-card-box hidden">
+        <h4 style="margin:0 0 10px">✨ Tạo thẻ câu hỏi mới</h4>
+        <div class="grid two">
+          <div class="field" style="margin:0"><label>Mã thẻ</label><input id="newCardCode" placeholder="VD: C5"></div>
+          <div class="field" style="margin:0">
+            <label>Đáp án đúng</label>
+            <select id="newCardAnswer"><option value="A">Lựa chọn 1</option><option value="B">Lựa chọn 2</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Nội dung tình huống</label>
+          <textarea id="newCardCond" placeholder="Ví dụ:&#10;Đất: RẤT KHÔ&#10;Trời: CÓ GIÓ NHẸ"></textarea>
+        </div>
+        <div class="grid two">
+          <div class="field" style="margin:0"><label>Lựa chọn 1 (Nút xanh)</label><input id="newCardOptA" value="TƯỚI"></div>
+          <div class="field" style="margin:0"><label>Lựa chọn 2 (Nút đỏ)</label><input id="newCardOptB" value="KHÔNG TƯỚI"></div>
+        </div>
+        <div class="field"><label>Giải thích khi công bố</label><input id="newCardWhy" placeholder="VD: Đất rất khô và trời không mưa nên cần tưới."></div>
+        <div class="row">
+          <button class="primary" id="saveNewCardBtn">💾 Lưu câu hỏi</button>
+          <button class="soft" id="cancelNewCardBtn">Hủy</button>
+        </div>
+      </div>
+
+      <div class="grid cards-grid" id="teacherCards"></div>
+
+      <div class="row" style="margin-top:16px">
+        <button class="primary" id="revealAnswer">👀 Công bố đáp án &amp; Cộng điểm</button>
+        <button class="green" id="nextCard">Thẻ tiếp theo →</button>
+        <button class="yellow" id="resetRound">Làm lại lượt</button>
+      </div>
+      <div id="answerFeed" style="margin-top:16px"></div>
+    </div>
+
+    <div id="scoresTab" class="panel hidden">
+      <div class="row between"><h3 class="section-title">🏆 Bảng xếp hạng các đội</h3><button class="soft" id="resetScores">Đặt lại điểm</button></div>
+      <div id="scoreBoard"></div>
+    </div>
+  </section>
+
+  <!-- GIAO DIỆN THAM GIA HỌC SINH -->
+  <section id="studentJoin" class="panel hidden student-shell">
+    <div class="row between" style="margin-bottom:10px">
+      <h2 class="section-title" style="margin:0">🤖 Vào phòng chơi</h2>
+      <button class="soft" id="studentHome" style="padding:8px 12px;font-size:13px">← Quay lại</button>
+    </div>
+    <div class="field"><input id="joinCode" placeholder="🔑 Mã phòng (VD: ROBOT-123456)" style="font-size:17px;text-align:center;letter-spacing:1px"></div>
+    <div class="field"><input id="studentName" maxlength="45" placeholder="✏️ Họ và tên của em" style="font-size:17px;text-align:center"></div>
+    <button class="green" id="joinRoom" style="width:100%;font-size:19px;padding:16px;margin-top:6px">🚀 BẮT ĐẦU!</button>
+    <p id="joinStatus" class="muted small" style="text-align:center;color:var(--red);font-weight:800"></p>
+  </section>
+
+  <!-- GIAO DIỆN LÀM BÀI HỌC SINH -->
+  <section id="studentView" class="hidden student-shell">
+    <div class="student-topbar">
+      <div class="student-hello" id="helloStudent">👋 Xin chào!</div>
+      <div class="row" style="gap:6px">
+        <div class="team-pill" id="myGroup">⏳ Chờ chia đội</div>
+        <button class="soft" id="studentLeaveBtn" style="padding:7px 10px;font-size:12px" title="Rời phòng">Thoát</button>
+      </div>
+    </div>
+
+    <div id="studentWaitBox" class="panel wait-box">
+      <div class="wait-bot">🤖</div>
+      <div class="wait-title">Đang chờ thầy/cô chia đội nhé!</div>
+    </div>
+
+    <div id="studentActivity" class="panel hidden">
+      <div id="studentCard" class="cardcase c1" style="cursor:default">
+        <div>
+          <div class="cardtop" id="studentCardTop" style="padding-right:14px">THẺ C1</div>
+          <div class="condition" id="studentCondition">Đất: KHÔ<br>Trời: NẮNG</div>
+          <div class="prompt">🤖 Robot nên làm gì?</div>
+        </div>
+        <div class="answer-buttons" id="studentAnswerBtns"></div>
+      </div>
+
+      <div id="studentResult"></div>
+
+      <div class="field" style="margin-top:14px">
+        <input id="studentExplain" placeholder="💬 Vì sao em chọn? (không bắt buộc)">
+      </div>
+      <button class="primary" id="sendAnswer" style="width:100%;font-size:18px;padding:15px">🚀 GỬI ĐÁP ÁN</button>
+    </div>
+
+    <div id="studentScorePanel" class="panel score-reveal-card hidden" style="margin-top:15px">
+      <div style="font-weight:900;font-size:15px;color:#8c4a00">🏆 ĐIỂM ĐỘI CỦA EM</div>
+      <div class="score" id="myScore">0 điểm</div>
+    </div>
+    <div id="studentScoreHiddenNote" class="score-lock-pill">
+      🔒 Điểm sẽ hiện khi thầy/cô công bố đáp án
+    </div>
+  </section>
+
+  <!-- GIAO DIỆN LỊCH SỬ / ADMIN -->
+  <section id="adminView" class="hidden" style="margin-top:18px">
+    <div class="row between" style="margin-bottom:15px">
+      <div><span class="status"><span class="dot"></span> LỊCH SỬ DẠY HỌC</span><h2 style="margin:8px 0 0">Quản trị tiết dạy &amp; Kết quả</h2></div>
+      <button class="soft" id="adminBackHome">← Trang đầu</button>
+    </div>
+
+    <div id="adminDashboard">
+      <div class="panel">
+        <div class="row between">
+          <h3 class="section-title">Các tiết dạy đã lưu</h3>
+          <button class="soft" id="refreshAdminBtn">🔄 Làm mới</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Lớp</th><th>Mã phòng</th><th>Thời gian</th><th>Sĩ số</th><th>Bài nộp</th><th>Thao tác</th></tr></thead>
+            <tbody id="adminSessionList"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="adminDetailPanel" class="panel hidden" style="margin-top:18px">
+        <div class="row between">
+          <h3 class="section-title" id="detailTitle">Chi tiết tiết học</h3>
+          <button class="green" id="exportAdminCsv">📥 Xuất CSV</button>
+        </div>
+        <div class="grid two" style="margin-top:12px">
+          <div>
+            <h4>Học sinh &amp; Điểm</h4>
+            <div style="overflow-x:auto"><table><thead><tr><th>Họ tên</th><th>Nhóm</th><th>Điểm</th></tr></thead><tbody id="detailStudents"></tbody></table></div>
+          </div>
+          <div>
+            <h4>Chi tiết câu trả lời</h4>
+            <div style="overflow-x:auto;max-height:420px"><table><thead><tr><th>Thẻ</th><th>Học sinh</th><th>Chọn</th><th>Kết quả</th><th>Giải thích</th></tr></thead><tbody id="detailAnswers"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">ROBOT THÔNG MINH • LỚP 5</div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const socket = io();
+let role = null, roomState = null, myStudent = null, selectedAnswer = null, currentUser = null, currentDetailData = null;
+let lastQrCode = "", celebratedCards = new Set();
+
+function toast(t) { $("toast").textContent = t; $("toast").classList.remove("hidden"); setTimeout(() => $("toast").classList.add("hidden"), 2600); }
+function show(id) { ["modeSelect", "teacherView", "studentJoin", "studentView", "adminView"].forEach(x => $(x).classList.add("hidden")); $(id).classList.remove("hidden"); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function formatCond(text) { return esc(text).replace(/\n/g, "<br>"); }
+function groupName(idx) { return idx == null ? "⏳ Chờ chia đội" : "Đội " + (idx + 1); }
+
+function fireConfetti() {
+  const colors = ["#2f7df6", "#16b877", "#ffb81c", "#f04e58", "#845ef7"];
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement("div");
+    p.className = "confetti-piece";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.background = colors[i % colors.length];
+    p.style.animationDelay = (Math.random() * 0.4) + "s";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 2200);
+  }
+}
+
+// Cảnh báo mất mạng & tự kết nối lại vào phòng
+socket.on("disconnect", () => $("netBanner").classList.remove("hidden"));
+socket.on("connect", () => {
+  $("netBanner").classList.add("hidden");
+  if (role === "teacher" && roomState?.roomCode) {
+    socket.emit("teacher:resume", { roomCode: roomState.roomCode }, (res) => { if (res?.ok) { roomState = res.state; renderTeacherAll(); } });
+  } else if (role === "student" && roomState?.roomCode && myStudent?.name) {
+    const saved = JSON.parse(localStorage.getItem("student_session") || "null");
+    socket.emit("student:join", { roomCode: roomState.roomCode, name: myStudent.name, token: saved?.token }, (res) => {
+      if (res?.ok) { roomState = res.state; myStudent = res.student; renderStudentAll(); }
+    });
+  }
+});
+
+socket.on("room:update", (state) => {
+  if (!roomState || state.roomCode !== roomState.roomCode) return;
+  roomState = state;
+  if (role === "teacher") renderTeacherAll();
+  if (role === "student") renderStudentAll();
+});
+
+socket.on("student:kicked", ({ message }) => {
+  localStorage.removeItem("student_session");
+  role = null; roomState = null; myStudent = null;
+  show("modeSelect");
+  toast(message || "Em đã được mời ra khỏi phòng.");
+});
+
+// --- AUTH ---
+async function checkAuth() {
+  const r = await fetch("/api/auth/me");
+  const data = await r.json();
+  updateAuthUI(data.ok ? data.user : null);
+
+  // Tự khôi phục phòng giáo viên nếu lỡ bấm F5
+  const savedTeacherRoom = sessionStorage.getItem("teacher_room");
+  if (data.ok && savedTeacherRoom && !new URLSearchParams(location.search).get("join")) {
+    socket.once("connect", () => resumeTeacherRoom(savedTeacherRoom, true));
+    if (socket.connected) resumeTeacherRoom(savedTeacherRoom, true);
+  }
+}
+
+function updateAuthUI(user) {
+  currentUser = user;
+  if (user) {
+    $("authUserBar").classList.remove("hidden");
+    $("loggedInName").textContent = `${user.full_name} (${user.role === "admin" ? "Admin" : "GV"})`;
+    $("teacherAuthBox").classList.add("hidden");
+    $("teacherActionBox").classList.remove("hidden");
+    socket.disconnect().connect();
+  } else {
+    $("authUserBar").classList.add("hidden");
+    $("teacherAuthBox").classList.remove("hidden");
+    $("teacherActionBox").classList.add("hidden");
+  }
+}
+
+$("tabLogin").onclick = () => {
+  $("tabLogin").classList.add("active"); $("tabRegister").classList.remove("active");
+  $("loginForm").classList.remove("hidden"); $("registerForm").classList.add("hidden");
+  $("authMsg").textContent = "";
+};
+$("tabRegister").onclick = () => {
+  $("tabRegister").classList.add("active"); $("tabLogin").classList.remove("active");
+  $("registerForm").classList.remove("hidden"); $("loginForm").classList.add("hidden");
+  $("authMsg").textContent = "";
+};
+
+$("loginSubmit").onclick = async () => {
+  const r = await fetch("/api/auth/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: $("loginUser").value, password: $("loginPass").value })
+  });
+  const data = await r.json();
+  if (!data.ok) { $("authMsg").textContent = data.message; return; }
+  $("authMsg").textContent = "";
+  updateAuthUI(data.user);
+  toast("Đăng nhập thành công!");
+};
+$("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") $("loginSubmit").click(); });
+
+$("registerSubmit").onclick = async () => {
+  const r = await fetch("/api/auth/register", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      full_name: $("regName").value,
+      username: $("regUser").value,
+      password: $("regPass").value,
+      invite_code: $("regInvite").value
+    })
+  });
+  const data = await r.json();
+  if (!data.ok) { $("authMsg").textContent = data.message; return; }
+  $("authMsg").textContent = "";
+  updateAuthUI(data.user);
+  toast("Đăng ký tài khoản thành công!");
+};
+
+$("logoutBtn").onclick = async () => {
+  sessionStorage.removeItem("teacher_room");
+  await fetch("/api/auth/logout", { method: "POST" });
+  updateAuthUI(null);
+  show("modeSelect");
+  toast("Đã đăng xuất.");
+};
+
+// --- GIÁO VIÊN ---
+$("teacherStart").onclick = () => {
+  const className = $("classNameInput").value.trim() || "Lớp 5";
+  socket.emit("teacher:create", { className, maxStudents: 35, groupCount: 6 }, (res) => {
+    if (!res.ok) return toast(res.message || "Lỗi tạo phòng.");
+    role = "teacher"; roomState = res.state;
+    sessionStorage.setItem("teacher_room", roomState.roomCode);
+    show("teacherView"); renderTeacherAll();
+    toast("Đã tạo phòng: " + roomState.roomCode);
+  });
+};
+
+function resumeTeacherRoom(code, silent = false) {
+  socket.emit("teacher:resume", { roomCode: code }, (res) => {
+    if (!res.ok) {
+      sessionStorage.removeItem("teacher_room");
+      if (!silent) toast(res.message);
+      return;
+    }
+    role = "teacher"; roomState = res.state;
+    sessionStorage.setItem("teacher_room", roomState.roomCode);
+    show("teacherView"); renderTeacherAll();
+    if (!silent) toast("Đã khôi phục phòng " + code);
+  });
+}
+
+$("resumeRoomBtn").onclick = () => {
+  const code = $("resumeCodeInput").value.trim().toUpperCase();
+  if (!code) return toast("Nhập mã phòng cần mở lại.");
+  resumeTeacherRoom(code, false);
+};
+
+function renderQr(roomCode) {
+  if (lastQrCode === roomCode || !window.QRCode) return;
+  lastQrCode = roomCode;
+  const box = $("qrBox");
+  box.innerHTML = "";
+  const url = location.origin + location.pathname + "?join=" + encodeURIComponent(roomCode);
+  new QRCode(box, { text: url, width: 118, height: 118, colorDark: "#162d54", colorLight: "#ffffff" });
+}
+
+function renderTeacherAll() {
+  const s = roomState;
+  $("roomCode").textContent = s.roomCode;
+  renderQr(s.roomCode);
+  $("teacherClassBadge").textContent = s.className;
+  $("studentCount").textContent = `${s.students.length}/${s.maxStudents}`;
+  $("groupCountDisplay").textContent = s.groupCount;
+  if (document.activeElement !== $("maxStudentsInput")) $("maxStudentsInput").value = s.maxStudents;
+  if (document.activeElement !== $("groupCountInput")) $("groupCountInput").value = s.groupCount;
+  renderManualGroups();
+  renderTeacherCards();
+  renderAnswerFeed();
+  renderScores();
+}
+
+function renderManualGroups() {
+  const s = roomState;
+  const waiting = s.students.filter(st => st.group == null);
+  $("unassignedDrop").innerHTML = waiting.length ? waiting.map(st => studentToken(st)).join("") : '<span class="muted small">Không còn học sinh chờ chia.</span>';
+
+  const mg = $("manualGroupGrid"); mg.innerHTML = "";
+  for (let g = 0; g < s.groupCount; g++) {
+    const members = s.students.filter(st => st.group === g);
+    const box = document.createElement("div");
+    box.className = "group-manual-card group-color-" + ((g % 6) + 1);
+    box.innerHTML = `<div class="group-head"><b>Đội ${g + 1}</b><span class="count">${members.length} HS</span></div><div class="dropzone" data-drop-group="${g}">${members.length ? members.map(st => studentToken(st)).join("") : '<span class="muted small">Thả học sinh vào đây</span>'}</div>`;
+    mg.appendChild(box);
+  }
+
+  document.querySelectorAll("[data-student-id]").forEach(el => {
+    el.ondragstart = e => { e.dataTransfer.setData("text/plain", el.dataset.studentId); el.classList.add("dragging"); };
+    el.ondragend = () => el.classList.remove("dragging");
+  });
+
+  document.querySelectorAll("[data-drop-group],#unassignedDrop").forEach(zone => {
+    zone.ondragover = e => { e.preventDefault(); zone.classList.add("dragover"); };
+    zone.ondragleave = () => zone.classList.remove("dragover");
+    zone.ondrop = e => {
+      e.preventDefault(); zone.classList.remove("dragover");
+      const id = Number(e.dataTransfer.getData("text/plain"));
+      const targetGroup = zone.id === "unassignedDrop" ? null : Number(zone.dataset.dropGroup);
+      socket.emit("teacher:groups", { roomCode: roomState.roomCode, assignments: [{ id, group: targetGroup }] });
+    };
+  });
+
+  document.querySelectorAll("[data-move-student]").forEach(sel => {
+    sel.onchange = () => {
+      const id = Number(sel.dataset.moveStudent);
+      const targetGroup = sel.value === "" ? null : Number(sel.value);
+      socket.emit("teacher:groups", { roomCode: roomState.roomCode, assignments: [{ id, group: targetGroup }] });
+    };
+  });
+
+  document.querySelectorAll("[data-kick-student]").forEach(btn => {
+    btn.onclick = () => {
+      const id = Number(btn.dataset.kickStudent);
+      const st = roomState.students.find(x => x.id === id);
+      if (!confirm(`Xóa học sinh "${st?.name}" khỏi phòng?`)) return;
+      socket.emit("teacher:kickStudent", { roomCode: roomState.roomCode, studentId: id });
+    };
+  });
+
+  $("manualSummary").textContent = `${s.students.length} học sinh • ${waiting.length} chưa xếp nhóm`;
+}
+
+function studentToken(st) {
+  let opts = '<option value="">Chưa xếp</option>';
+  for (let i = 0; i < roomState.groupCount; i++) opts += `<option value="${i}" ${st.group === i ? "selected" : ""}>Đội ${i + 1}</option>`;
+  return `<div class="draggable-student" draggable="true" data-student-id="${st.id}">⠿ ${st.online ? "🟢" : "⚪"} ${esc(st.name)} <button class="kick-btn" data-kick-student="${st.id}" title="Xóa khỏi phòng">×</button></div><div class="student-chip-actions"><span class="muted small">Đội:</span><select data-move-student="${st.id}">${opts}</select></div>`;
+}
+
+$("applyMaxStudents").onclick = () => { const v = Number($("maxStudentsInput").value); if (v >= 1 && v <= 500) socket.emit("teacher:config", { roomCode: roomState.roomCode, maxStudents: v }); };
+$("applyGroupCount").onclick = () => { const v = Number($("groupCountInput").value); if (v >= 1 && v <= 20) socket.emit("teacher:config", { roomCode: roomState.roomCode, groupCount: v }); };
+$("shuffleGroups").onclick = () => {
+  if (!roomState.students.length) return toast("Chưa có học sinh.");
+  const shuffled = [...roomState.students].sort(() => Math.random() - 0.5);
+  socket.emit("teacher:groups", { roomCode: roomState.roomCode, assignments: shuffled.map((st, idx) => ({ id: st.id, group: idx % roomState.groupCount })) });
+  toast("Đã chia nhóm tự động!");
+};
+$("clearGroups").onclick = () => socket.emit("teacher:groups", { roomCode: roomState.roomCode, assignments: roomState.students.map(st => ({ id: st.id, group: null })) });
+
+$("toggleAddCardBtn").onclick = () => { $("newCardCode").value = "C" + (roomState.cards.length + 1); $("addCardForm").classList.toggle("hidden"); };
+$("cancelNewCardBtn").onclick = () => $("addCardForm").classList.add("hidden");
+$("saveNewCardBtn").onclick = () => {
+  socket.emit("teacher:addCard", {
+    roomCode: roomState.roomCode,
+    code: $("newCardCode").value.trim(),
+    condition: $("newCardCond").value.trim(),
+    optionA: $("newCardOptA").value.trim() || "TƯỚI",
+    optionB: $("newCardOptB").value.trim() || "KHÔNG TƯỚI",
+    answer: $("newCardAnswer").value,
+    why: $("newCardWhy").value.trim()
+  }, (res) => {
+    if (!res.ok) return toast(res.message);
+    $("newCardCond").value = ""; $("newCardWhy").value = ""; $("addCardForm").classList.add("hidden");
+    toast(res.message);
+  });
+};
+
+function renderTeacherCards() {
+  const revSet = new Set(roomState.revealedCards || []);
+  $("teacherCards").innerHTML = roomState.cards.map((c, i) => `
+    <div class="cardcase c${(i % 4) + 1}" style="border:3px solid ${roomState.activeCard === i ? "#162d54" : "transparent"}" data-card="${i}">
+      ${roomState.cards.length > 1 ? `<button class="card-del" data-del-card="${i}" title="Xóa thẻ">×</button>` : ""}
+      <div>
+        <div class="cardtop">THẺ ${esc(c.code)}</div>
+        <div class="condition" style="font-size:18px">${formatCond(c.condition)}</div>
+        <div class="prompt">${revSet.has(i) ? "✅ Đã công bố: " + esc(c.answer) : "Đáp án: " + esc(c.answer)}</div>
+      </div>
+    </div>
+  `).join("");
+
+  document.querySelectorAll("[data-card]").forEach(el => {
+    el.onclick = (e) => { if (e.target.dataset.delCard === undefined) socket.emit("teacher:card", { roomCode: roomState.roomCode, activeCard: Number(el.dataset.card) }); };
+  });
+  document.querySelectorAll("[data-del-card]").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const idx = Number(btn.dataset.delCard);
+      if (!confirm(`Xóa thẻ ${roomState.cards[idx].code}?`)) return;
+      socket.emit("teacher:deleteCard", { roomCode: roomState.roomCode, cardIdx: idx }, (res) => { toast(res.ok ? "Đã xóa thẻ." : res.message); });
+    };
+  });
+
+  const curCard = roomState.cards[roomState.activeCard];
+  const groupedCount = roomState.students.filter(st => st.group !== null).length;
+  const submittedCount = roomState.answers.filter(a => a.card_idx === roomState.activeCard).length;
+  $("submitProgress").textContent = `Đã nộp: ${submittedCount}/${groupedCount} HS`;
+  $("activeCardStatus").textContent = curCard ? ("Đang chọn " + curCard.code) : "";
+  $("revealAnswer").disabled = roomState.revealed;
+  $("revealAnswer").textContent = roomState.revealed ? "✅ Đã công bố & cộng điểm" : "👀 Công bố đáp án & Cộng điểm";
+}
+
+$("revealAnswer").onclick = () => socket.emit("teacher:card", { roomCode: roomState.roomCode, reveal: true });
+$("nextCard").onclick = () => socket.emit("teacher:card", { roomCode: roomState.roomCode, activeCard: (roomState.activeCard + 1) % roomState.cards.length });
+$("resetRound").onclick = () => { if (confirm("Xóa toàn bộ câu trả lời và điểm lượt này?")) socket.emit("teacher:resetRound", { roomCode: roomState.roomCode }); };
+$("resetScores").onclick = () => { if (confirm("Đặt điểm tất cả nhóm về 0?")) socket.emit("teacher:resetScores", { roomCode: roomState.roomCode }); };
+
+function renderAnswerFeed() {
+  const cur = roomState.activeCard, curCard = roomState.cards[cur];
+  if (!curCard) return;
+  const list = roomState.answers.filter(a => a.card_idx === cur);
+  $("answerFeed").innerHTML = `<h3 class="section-title">Bài nộp ${esc(curCard.code)} (${list.length})</h3>` +
+    (list.length ? list.map(a => {
+      const badge = !roomState.revealed ? '<span class="status wait">⏳ Đã nộp</span>' : (a.correct ? '<span class="status">✅ Đúng +10</span>' : '<span class="status off">❌ Sai</span>');
+      return `<div class="student-card" style="margin:7px 0"><div class="row between"><b>${esc(a.name)} • ${groupName(a.group)}</b>${badge}</div><div>Chọn: <b>${esc(a.answer)}</b></div>${a.explain ? `<p class="muted small">${esc(a.explain)}</p>` : ""}</div>`;
+    }).join("") : '<p class="muted small">Chưa có bài nộp.</p>') +
+    (roomState.revealed ? `<div class="answer-result correct">Đáp án: ${esc(curCard.answer)}. ${esc(curCard.why || "")}</div>` : "");
+}
+
+function renderScores() {
+  const arr = roomState.scores.map((score, i) => ({ name: "Đội " + (i + 1), score, count: roomState.students.filter(st => st.group === i).length })).sort((a, b) => b.score - a.score);
+  const maxS = Math.max(10, ...roomState.scores);
+  $("scoreBoard").innerHTML = arr.map((x, k) => `<div class="score-row"><div class="rank">${(["🥇", "🥈", "🥉"][k] || (k + 1) + ".")}</div><div><b>${x.name}</b><div class="bar"><span style="width:${Math.min(100, x.score / maxS * 100)}%"></span></div><span class="muted small">${x.count} HS</span></div><div class="score">${x.score}</div></div>`).join("");
+}
+
+// --- HỌC SINH ---
+$("studentStart").onclick = () => show("studentJoin");
+
+function doStudentJoin(roomCode, name, token = null, silent = false) {
+  socket.emit("student:join", { roomCode, name, token }, (res) => {
+    if (!res.ok) {
+      if (silent) localStorage.removeItem("student_session");
+      else $("joinStatus").textContent = res.message;
+      return;
+    }
+    localStorage.setItem("student_session", JSON.stringify({ roomCode, name: res.student.name, token: res.token }));
+    role = "student"; myStudent = res.student; roomState = res.state;
+    show("studentView"); renderStudentAll();
+  });
+}
+
+$("joinRoom").onclick = () => {
+  const roomCode = $("joinCode").value.trim().toUpperCase();
+  const name = $("studentName").value.trim();
+  const saved = JSON.parse(localStorage.getItem("student_session") || "null");
+  const token = (saved && saved.roomCode === roomCode && saved.name.toLowerCase() === name.toLowerCase()) ? saved.token : null;
+  doStudentJoin(roomCode, name, token, false);
+};
+$("studentName").addEventListener("keydown", e => { if (e.key === "Enter") $("joinRoom").click(); });
+
+$("studentLeaveBtn").onclick = () => {
+  if (!confirm("Em muốn rời khỏi phòng chơi này?")) return;
+  localStorage.removeItem("student_session");
+  role = null; roomState = null; myStudent = null;
+  socket.disconnect().connect();
+  show("modeSelect");
+};
+
+let lastRenderedCardKey = "";
+function renderStudentAll() {
+  const me = roomState.students.find(st => st.id === myStudent.id);
+  if (me) myStudent = me;
+  $("helloStudent").textContent = "👋 " + myStudent.name;
+  $("myGroup").textContent = groupName(myStudent.group);
+
+  if (roomState.revealed) {
+    $("studentScorePanel").classList.remove("hidden");
+    $("studentScoreHiddenNote").classList.add("hidden");
+    $("myScore").textContent = (myStudent.group != null ? (roomState.scores[myStudent.group] || 0) : 0) + " điểm";
+  } else {
+    $("studentScorePanel").classList.add("hidden");
+    $("studentScoreHiddenNote").classList.remove("hidden");
+  }
+
+  if (myStudent.group == null) {
+    $("studentWaitBox").classList.remove("hidden");
+    $("studentActivity").classList.add("hidden");
+    return;
+  }
+
+  const c = roomState.cards[roomState.activeCard];
+  if (!c) return;
+
+  $("studentWaitBox").classList.add("hidden");
+  $("studentActivity").classList.remove("hidden");
+  $("studentCard").className = "cardcase c" + ((roomState.activeCard % 4) + 1);
+  $("studentCardTop").textContent = "THẺ " + c.code;
+  $("studentCondition").innerHTML = formatCond(c.condition);
+
+  const cardKey = roomState.activeCard + "-" + c.code + "-" + c.optionA + "-" + c.optionB;
+  const myAns = roomState.answers.find(a => a.student_id === myStudent.id && a.card_idx === roomState.activeCard);
+
+  if (lastRenderedCardKey !== cardKey) {
+    lastRenderedCardKey = cardKey;
+    selectedAnswer = myAns ? myAns.answer : null;
+    $("studentExplain").value = "";
+    $("studentAnswerBtns").innerHTML = `
+      <button class="green" data-answer="${esc(c.optionA)}">${c.optionA === "TƯỚI" ? "💧 " : ""}${esc(c.optionA)}</button>
+      <button class="danger" data-answer="${esc(c.optionB)}">${c.optionB === "KHÔNG TƯỚI" ? "✋ " : ""}${esc(c.optionB)}</button>
+    `;
+  }
+
+  const locked = !!myAns || roomState.revealed;
+  $("sendAnswer").disabled = locked;
+  $("studentExplain").disabled = locked;
+
+  document.querySelectorAll("[data-answer]").forEach(b => {
+    b.classList.toggle("selected-choice", b.dataset.answer === selectedAnswer);
+    b.onclick = () => {
+      if (locked) return;
+      selectedAnswer = b.dataset.answer;
+      document.querySelectorAll("[data-answer]").forEach(x => x.classList.toggle("selected-choice", x === b));
+    };
+  });
+
+  if (roomState.revealed) {
+    let personalMsg = "";
+    if (myAns) {
+      if (myAns.correct) {
+        personalMsg = `<div class="answer-result correct">🎉 ĐÚNG RỒI! +10 điểm cho đội!</div>`;
+        if (!celebratedCards.has(cardKey)) { celebratedCards.add(cardKey); fireConfetti(); }
+      } else {
+        personalMsg = `<div class="answer-result wrong">😅 Chưa đúng rồi, cố lên thẻ sau nhé!</div>`;
+      }
+    }
+    $("studentResult").innerHTML = personalMsg + `<div class="answer-result correct">✅ Đáp án: ${esc(c.answer)}${c.why ? " — " + esc(c.why) : ""}</div>`;
+  } else if (myAns) {
+    $("studentResult").innerHTML = `<div class="answer-result pending">⏳ Đã gửi: <b>${esc(myAns.answer)}</b> • Chờ thầy/cô công bố!</div>`;
+  } else {
+    $("studentResult").innerHTML = "";
+  }
+}
+
+$("sendAnswer").onclick = () => {
+  if (!selectedAnswer) return toast("Em hãy bấm chọn 1 nút trước nhé!");
+  socket.emit("student:answer", { roomCode: roomState.roomCode, answer: selectedAnswer, explain: $("studentExplain").value }, (res) => toast(res.message));
+};
+
+// --- TIỆN ÍCH & LỊCH SỬ ---
+function copyText(t) { navigator.clipboard?.writeText(t).then(() => toast("Đã sao chép!")); }
+$("copyCode").onclick = () => copyText(roomState.roomCode);
+$("copyLink").onclick = () => copyText(location.origin + location.pathname + "?join=" + encodeURIComponent(roomState.roomCode));
+$("backHome").onclick = () => { sessionStorage.removeItem("teacher_room"); role = null; show("modeSelect"); };
+$("studentHome").onclick = () => show("modeSelect");
+$("adminBackHome").onclick = () => show("modeSelect");
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("active", x === b));
+  ["groupsTab", "activityTab", "scoresTab"].forEach(x => $(x).classList.toggle("hidden", x !== b.dataset.tab));
+});
+
+$("exportCsv").onclick = () => {
+  const rows = [["Nhóm", "Họ và tên", "Điểm"], ...roomState.students.map(s => [groupName(s.group), s.name, s.score])];
+  downloadCsv(rows, `lop-hoc-${roomState.roomCode}.csv`);
+};
+function downloadCsv(rows, filename) {
+  const csv = "\ufeff" + rows.map(r => r.map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = filename; a.click();
+}
+
+$("openHistoryBtn").onclick = () => { show("adminView"); loadAdminSessions(); };
+$("refreshAdminBtn").onclick = loadAdminSessions;
+
+async function loadAdminSessions() {
+  const r = await fetch("/api/history/sessions");
+  const data = await r.json();
+  if (!data.ok) return toast("Vui lòng đăng nhập lại.");
+  $("adminSessionList").innerHTML = data.sessions.map(s => `
+    <tr>
+      <td>#${s.id}</td>
+      <td><b>${esc(s.class_name)}</b><br><span class="muted small">GV: ${esc(s.teacher_name)}</span></td>
+      <td><code>${esc(s.room_code)}</code></td>
+      <td>${s.created_at}</td>
+      <td>${s.student_count} HS</td>
+      <td>${s.answer_count}</td>
+      <td>
+        <button class="soft" style="padding:6px 10px;font-size:12px" onclick="viewSessionDetail(${s.id})">Xem</button>
+        <button class="danger" style="padding:6px 10px;font-size:12px" onclick="deleteSession(${s.id})">Xóa</button>
+      </td>
+    </tr>
+  `).join("") || '<tr><td colspan="7" class="muted">Chưa có dữ liệu tiết dạy nào.</td></tr>';
+}
+
+window.viewSessionDetail = async (id) => {
+  const r = await fetch(`/api/history/sessions/${id}`);
+  const data = await r.json();
+  if (!data.ok) return toast(data.message);
+  currentDetailData = data;
+  $("adminDetailPanel").classList.remove("hidden");
+  $("detailTitle").textContent = `Chi tiết: ${data.session.class_name} (${data.session.room_code}) • GV: ${data.session.teacher_name}`;
+  $("detailStudents").innerHTML = data.students.map(st => `<tr><td>${esc(st.name)}</td><td>${groupName(st.group_idx)}</td><td><b>${st.score}</b></td></tr>`).join("") || '<tr><td colspan="3">Trống</td></tr>';
+  $("detailAnswers").innerHTML = data.answers.map(a => `<tr><td><b>${esc(a.card_code)}</b></td><td>${esc(a.student_name)}</td><td>${esc(a.answer)}</td><td>${a.is_correct ? '<span class="status">Đúng</span>' : '<span class="status off">Sai</span>'}</td><td class="small">${esc(a.explain || "")}</td></tr>`).join("") || '<tr><td colspan="5">Chưa có câu trả lời</td></tr>';
+};
+
+window.deleteSession = async (id) => {
+  if (!confirm("Xóa vĩnh viễn lịch sử tiết dạy này?")) return;
+  const r = await fetch(`/api/history/sessions/${id}`, { method: "DELETE" });
+  const data = await r.json();
+  if (!data.ok) return toast(data.message || "Không xóa được.");
+  $("adminDetailPanel").classList.add("hidden");
+  loadAdminSessions();
+  toast("Đã xóa tiết dạy.");
+};
+
+$("exportAdminCsv").onclick = () => {
+  if (!currentDetailData) return;
+  const rows = [
+    ["Thẻ", "Học sinh", "Nhóm", "Đáp án chọn", "Kết quả", "Giải thích", "Thời gian"],
+    ...currentDetailData.answers.map(a => [a.card_code, a.student_name, groupName(a.group_idx), a.answer, a.is_correct ? "Đúng" : "Sai", a.explain, a.answered_at])
+  ];
+  downloadCsv(rows, `bao-cao-${currentDetailData.session.class_name}-${currentDetailData.session.room_code}.csv`);
+};
+
+// Tự mở form hoặc tự vào lại phòng cho học sinh
+(function initApp() {
+  const joinCode = new URLSearchParams(location.search).get("join");
+  const savedStudent = JSON.parse(localStorage.getItem("student_session") || "null");
+
+  if (joinCode) {
+    const cleanCode = joinCode.toUpperCase();
+    if (savedStudent && savedStudent.roomCode === cleanCode) {
+      doStudentJoin(savedStudent.roomCode, savedStudent.name, savedStudent.token, true);
+    } else {
+      $("joinCode").value = cleanCode;
+      show("studentJoin");
+      $("studentName").focus();
+    }
+    return;
+  }
+
+  if (savedStudent && !sessionStorage.getItem("teacher_room")) {
+    doStudentJoin(savedStudent.roomCode, savedStudent.name, savedStudent.token, true);
+  }
+  checkAuth();
+})();
+</script>
+</body>
+</html>
